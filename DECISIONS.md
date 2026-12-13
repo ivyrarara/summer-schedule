@@ -11,6 +11,30 @@ HTML/JS. Edits go through a decode → string-replace → re-encode round trip.
 
 ---
 
+## Weekend dots in the month grid now reflect whether anything is actually scheduled
+
+**Report**: "일정이 사라졌는데도 월간에 dot이 살아있네" — deleted a day's
+activity via the activity card's X button, but the month view's dot for
+that date stayed on.
+
+**Cause**: `showDot` was `slot.day.hasCamp ? (this.dayHasBadge(day) ||
+hasActivity) : true` — weekdays correctly checked for an actual badge or
+activity, but weekends were hardcoded to always show a dot, regardless of
+whether anything was actually scheduled. Deleting a weekend's only
+activity (e.g. the recurring Sunday skate) couldn't make its dot
+disappear no matter what, because the weekend branch never looked at
+`hasActivity` in the first place.
+
+**Fix**: dropped the hard-coded `true` branch — `showDot` is now
+`dayHasBadge(day) || hasActivity` unconditionally, for weekday and
+weekend alike. `dotColor` (blue for weekday, orange for weekend/holiday)
+is untouched, so the color distinction remains; only whether the dot
+shows at all now tracks real content on both kinds of days. Verified by
+opening Sunday 2026-12-13 (which has the default recurring "Skate"
+activity), confirming the dot is visible, deleting the activity via the
+card's X, and confirming the dot's `visibility` flips to `hidden` in the
+same render.
+
 ## Holiday label in the month grid: fixed vertical alignment vs. the dot, back to orange, slightly bolder
 
 Another round on the same per-day holiday label: it sat ~3px higher than
