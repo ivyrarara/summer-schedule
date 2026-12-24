@@ -11,6 +11,20 @@ HTML/JS. Edits go through a decode → string-replace → re-encode round trip.
 
 ---
 
+## 플레이데이트 button added to weekdays, not just weekends
+
+`dayStatusOptions`/`statusOptions` only offered `["플레이데이트",
+"생일파티"]` on weekends; weekdays got whatever `weekdayStatusLabels(key)`
+returned (the seasonal toggle list, currently empty after school started).
+Since a playdate can obviously happen on a weekday afternoon too, appended
+"플레이데이트" to the weekday list as well — `생일파티` stays weekend-only
+per the literal request ("평일에도 플레이데잇 버튼"), nothing else about
+the weekend list changed. The underlying playdate mechanism already
+worked for any day (it's keyed by `dayStatusOverride`/`playdateDetails`,
+not gated on weekday/weekend), so this was purely an options-list change;
+verified the button appears on a weekday and opens the same time/place/who
+card as it does on weekends.
+
 ## Weekend dots in the month grid now reflect whether anything is actually scheduled
 
 **Report**: "일정이 사라졌는데도 월간에 dot이 살아있네" — deleted a day's
