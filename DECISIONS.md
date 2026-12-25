@@ -11,6 +11,47 @@ HTML/JS. Edits go through a decode → string-replace → re-encode round trip.
 
 ---
 
+## Hardened updateCampField against resurrecting a camp for no-camp weeks; "undefined" camp card traced to stale cache, not a live regression
+
+**Report**: a live screenshot showed "THIS WEEK'S CAMP" back for 12월
+5주 (late December, long past the camp-end cutoff), with "장소 ·
+undefined" / "준비물 · undefined" — asking whether the "no camp after
+September" decision had been reverted.
+
+**It hadn't.** Every UI path that can set a camp field (the weekly
+banner, each day's per-day label/location, the month view's camp bar and
+its detail card) is already gated on real camp data existing, going back
+to earlier entries in this log — confirmed by trying to reproduce the
+edit in the current code: there is no longer a clickable "캠프 이름"
+placeholder on a no-camp week's day card at all, so the exact interaction
+that would produce this (typing into a per-day placeholder field) is not
+possible against the code actually in this repo today.
+
+**The "undefined" text is the signature of old code**: `updateCampField`
+used to do `camp: { ...arr[weekIdx].camp, [field]: value }` — spreading a
+`null` camp (silently a no-op in JS) left every field *except* the one
+just edited simply absent from the object, so `camp.loc`/`camp.items`
+read back as `undefined` and rendered literally as the text "undefined".
+That exact bug, and the once-visible editable fields that could trigger
+it, predate several fixes already in this log — strongly suggesting the
+device that produced that screenshot was running a stale cached copy of
+`index.html` (this file has no cache-busting and GitHub Pages/mobile
+browsers can hold onto an old copy for a while), not the currently
+deployed code.
+
+**Hardened anyway**: added a hard guard to `updateCampField` — `if
+(weekIdx >= FIRST_NO_CAMP_WEEK_IDX) return;` — so even a stale cached
+page, or any future path that reaches this method, can no longer write a
+camp value for a week past the cutoff. Also fixed the underlying
+null-spread bug for legitimate camp weeks (`{ ...(camp ||
+PLACEHOLDER_CAMP), [field]: value }`), so a field edit always produces a
+complete camp object instead of one with silently-missing keys. Verified
+the existing index-based migration (`FIRST_NO_CAMP_WEEK_IDX`, added
+earlier) still force-nulls a seeded malformed partial-camp object
+(`{name: "..."}`, no loc/items) on the next load regardless of this fix —
+so even stale corruption already sitting in someone's `localStorage`
+self-heals as soon as a current page load runs.
+
 ## 플레이데이트 button added to weekdays, not just weekends
 
 `dayStatusOptions`/`statusOptions` only offered `["플레이데이트",
